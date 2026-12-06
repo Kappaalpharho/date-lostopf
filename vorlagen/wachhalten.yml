@@ -1,0 +1,38 @@
+# Hält den kostenlosen Online-Speicher (Supabase) wach.
+# Supabase pausiert kostenlose Projekte nach ca. 1 Woche ohne Benutzung.
+# Dieser kleine Helfer stupst ihn alle 3 Tage kurz an. Ihr müsst nichts tun.
+name: Online-Speicher wachhalten
+
+on:
+  schedule:
+    - cron: "23 7 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  anstupsen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Supabase anstupsen
+        run: |
+          ADRESSE=$(sed -n 's/.*adresse: *"\([^"]*\)".*/\1/p' online-speicher.js | head -1)
+          SCHLUESSEL=$(sed -n 's/.*schluessel: *"\([^"]*\)".*/\1/p' online-speicher.js | head -1)
+          if [ -z "$ADRESSE" ] || [ -z "$SCHLUESSEL" ]; then
+            echo "Online-Speicher ist noch nicht eingerichtet – nichts zu tun."
+            exit 0
+          fi
+          curl -fsS -X POST "${ADRESSE%/}/rest/v1/rpc/lostopf_ping" \
+            -H "apikey: $SCHLUESSEL" -H "Content-Type: application/json" -d '{}'
+          echo
+
+      # GitHub schaltet geplante Abläufe nach 60 Tagen ohne Änderungen ab.
+      # Das hier schaltet ihn jedes Mal wieder "frisch" ein.
+      - name: Zeitplan aktiv halten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/wachhalten.yml/enable" || true

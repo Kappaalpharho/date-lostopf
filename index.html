@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Unser Date-Lostopf</title>
+  <meta name="description" content="Unsere Date-Ideen im Lostopf – ziehen, staunen, erleben.">
+  <meta name="theme-color" content="#1a0610">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Lostopf">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="icon" href="bilder/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="bilder/icon-180.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Hintergrund: Kerzenlicht und schwebende Herzen -->
+  <div class="hintergrund" aria-hidden="true">
+    <span class="licht l1"></span><span class="licht l2"></span><span class="licht l3"></span>
+    <span class="licht l4"></span><span class="licht l5"></span>
+    <div id="herzchen"></div>
+  </div>
+
+  <div id="app">
+    <header class="kopf">
+      <h1>Unser Date-Lostopf</h1>
+      <button id="tonBtn" class="ton-btn" type="button" aria-label="Ton aus">
+        <span class="ton-an">🔊</span><span class="ton-aus">🔇</span>
+        <span class="ton-text">Ton</span>
+      </button>
+    </header>
+
+    <main>
+      <!-- ================= LOSTOPF ================= -->
+      <section id="ansichtTopf" class="ansicht aktiv">
+        <div class="filter" id="filter">
+          <button type="button" class="chip" data-filter="guenstig">💸 Günstig</button>
+          <button type="button" class="chip" data-filter="spontan">⚡ Spontan heute</button>
+          <div class="segment" role="group" aria-label="Ort">
+            <button type="button" class="seg aktiv" data-ort="alle">Egal</button>
+            <button type="button" class="seg" data-ort="drinnen">🏠 Drinnen</button>
+            <button type="button" class="seg" data-ort="draußen">🌳 Draußen</button>
+          </div>
+        </div>
+
+        <div class="buehne-topf" id="topfBuehne">
+          <div class="scheinwerfer" id="scheinwerfer" aria-hidden="true"></div>
+          <canvas id="kugel" aria-label="Gläserne Lostrommel mit Losen"></canvas>
+        </div>
+
+        <p class="zaehler" id="zaehler">&nbsp;</p>
+
+        <div class="zieh-bereich">
+          <button id="ziehBtn" class="zieh-btn" type="button">
+            <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
+              <circle class="ring-bg" cx="50" cy="50" r="46"></circle>
+              <circle class="ring-fill" id="ringFill" cx="50" cy="50" r="46"></circle>
+            </svg>
+            <span class="zieh-herz" aria-hidden="true">♥</span>
+            <span class="zieh-text" id="ziehText">Gedrückt halten</span>
+          </button>
+          <p class="hinweis" id="hinweis">Halte den Knopf, um die Trommel aufzuladen</p>
+        </div>
+      </section>
+
+      <!-- ================= ERLEBT ================= -->
+      <section id="ansichtErlebt" class="ansicht">
+        <h2 class="erlebt-titel">Erlebt</h2>
+        <p class="erlebt-unter" id="erlebtUnter"></p>
+        <p class="demo-hinweis" id="demoHinweis" hidden>
+          Demo-Modus: Alles wird nur auf diesem Gerät gespeichert.
+        </p>
+        <ol class="erlebt-liste" id="erlebtListe"></ol>
+      </section>
+    </main>
+
+    <nav class="tabs" aria-label="Bereiche">
+      <button type="button" class="tab aktiv" data-ansicht="ansichtTopf"><span>🎟️</span>Lostopf</button>
+      <button type="button" class="tab" data-ansicht="ansichtErlebt"><span>💕</span>Erlebt <b id="erlebtZahl"></b></button>
+    </nav>
+  </div>
+
+  <!-- Abdunkeln beim Aufladen -->
+  <div id="dunkel" aria-hidden="true"></div>
+
+  <!-- Große Bühne für Flug, Enthüllung, Goldenes Ticket … -->
+  <div id="show" aria-live="polite"></div>
+
+  <!-- Konfetti / Goldstaub -->
+  <canvas id="effekte" aria-hidden="true"></canvas>
+
+  <button id="skipBtn" class="skip-btn" type="button">Überspringen ⏭</button>
+
+  <!-- Schloss (gemeinsamer Code) -->
+  <div id="schloss" hidden>
+    <form class="schloss-karte" id="schlossForm" autocomplete="off">
+      <div class="schloss-icon" aria-hidden="true">🔒</div>
+      <h2 id="schlossTitel">Unser Lostopf</h2>
+      <p id="schlossText">Bitte gebt euren gemeinsamen Code ein.</p>
+      <input id="codeEingabe" type="password" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Euer Code" aria-label="Code">
+      <input id="codeEingabe2" type="password" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Code wiederholen" aria-label="Code wiederholen" hidden>
+      <button type="submit" class="knopf knopf-haupt" id="schlossBtn">Öffnen</button>
+      <p class="schloss-fehler" id="schlossFehler"></p>
+    </form>
+  </div>
+
+  <div id="toast" role="status"></div>
+
+  <script src="ideen.js"></script>
+  <script src="online-speicher.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
