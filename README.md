@@ -25,7 +25,7 @@ Wenn die Seite danach eine Fehlermeldung zeigt, fehlt meistens ein Komma oder ei
 | `online-speicher.js` | Adresse und Schlüssel für den gemeinsamen Online-Speicher (Supabase) |
 | `supabase-einrichtung.sql` | Einmalige Einrichtung des Online-Speichers |
 | `index.html`, `style.css`, `app.js` | Die Seite selbst (muss man nicht anfassen) |
-| `vorlagen/wachhalten.yml` | „Wecker“ für den Online-Speicher (wird später eingeschaltet) |
+| `.github/workflows/wachhalten.yml` | „Wecker“: hält den kostenlosen Online-Speicher automatisch wach |
 
 ## Vorschau der Überraschungen
 
