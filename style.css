@@ -713,3 +713,50 @@ main { position: relative; flex: 1; }
   .knopf { padding: 13px 20px; }
 }
 .los-karte.doppel .los-tags span { font-size: 11.5px; padding: 3px 8px; }
+
+/* ---------------- Einwerfen ---------------- */
+.tab { padding: 10px 13px; gap: 5px; font-size: 14.5px; }
+.idee-form {
+  display: flex; flex-direction: column; gap: 14px;
+  padding: 18px 16px;
+  border-radius: 18px;
+  background: rgba(255, 246, 236, 0.06);
+  border: 1px solid rgba(246, 188, 203, 0.22);
+}
+.feld { display: flex; flex-direction: column; gap: 6px; }
+.feld > span { font-size: 13px; font-weight: 700; letter-spacing: .03em; color: var(--rose); }
+.feld input, .feld textarea {
+  width: 100%;
+  font: inherit; font-size: 16px; /* 16px verhindert Zoom auf dem iPhone */
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(246, 188, 203, .3);
+  background: rgba(0, 0, 0, .25);
+  color: var(--text);
+  resize: vertical;
+}
+.feld input::placeholder, .feld textarea::placeholder { color: rgba(253, 238, 240, .38); }
+.feld input:focus, .feld textarea:focus { outline: none; border-color: var(--gold); }
+.segment.wahl { display: flex; flex-wrap: wrap; border-radius: 14px; }
+.segment.wahl .seg { flex: 1 1 auto; border-radius: 11px; padding: 9px 10px; }
+.schalter-reihe { display: flex; flex-wrap: wrap; gap: 8px; }
+.schalter-reihe .chip[data-schalter="premium"].aktiv { background: linear-gradient(180deg, #ffe7a6, #e0a843); border-color: var(--gold); color: #3f2604; }
+.feld-hinweis { margin: -4px 0 0; font-size: 12.5px; color: var(--text-leise); line-height: 1.4; }
+.form-fehler { margin: 0; min-height: 0; color: #ffb3c2; font-size: 14px; }
+.form-fehler:empty { display: none; }
+.feld.fehlt input { border-color: #ff8fa8; animation: schuetteln .45s; }
+
+.verwalten { margin: 22px 0 10px; display: flex; flex-direction: column; gap: 12px; }
+.lose-gruppe h3 { font-family: var(--schrift-serif); font-size: 17px; color: var(--gold); margin: 10px 0 8px; }
+.lose-gruppe ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.los-zeile {
+  position: relative;
+  padding: 11px 48px 11px 14px;
+  border-radius: 12px;
+  background: rgba(255, 246, 236, .08);
+  border: 1px solid rgba(246, 188, 203, .18);
+}
+.los-zeile b { display: block; font-size: 15.5px; }
+.los-zeile small { display: block; margin-top: 3px; font-size: 12.5px; color: var(--text-leise); }
+.los-zeile .zurueck-btn { color: var(--rose); top: 50%; transform: translateY(-50%); }
+.los-zeile .neu { font-size: 11px; font-weight: 700; color: var(--wein-1); background: var(--rose); border-radius: 999px; padding: 1px 7px; margin-left: 6px; vertical-align: 2px; }

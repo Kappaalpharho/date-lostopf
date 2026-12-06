@@ -1,7 +1,9 @@
 /* ==========================================================================
    💌  UNSERE DATE-IDEEN
    --------------------------------------------------------------------------
-   Das ist die einzige Datei, die ihr zum Eintragen neuer Ideen braucht.
+   Am einfachsten tragt ihr neue Ideen direkt in der App ein (unten auf
+   „✍️ Einwerfen“). Hier stehen die Beispiel-Ideen – die könnt ihr auch
+   hier ändern oder ergänzen, wenn ihr mögt.
 
    So sieht eine Idee aus (einfach einen Block kopieren und anpassen):
 

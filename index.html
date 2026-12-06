@@ -65,6 +65,62 @@
         </div>
       </section>
 
+      <!-- ================= EINWERFEN ================= -->
+      <section id="ansichtEinwerfen" class="ansicht">
+        <h2 class="erlebt-titel">Los einwerfen</h2>
+        <p class="erlebt-unter">Schreibt eine neue Date-Idee auf – sie landet sofort im Topf.</p>
+        <form id="ideeForm" class="idee-form" autocomplete="off" novalidate>
+          <label class="feld">
+            <span>Titel *</span>
+            <input id="fTitel" maxlength="120" placeholder="z. B. Picknick am See" autocapitalize="sentences">
+          </label>
+          <label class="feld">
+            <span>Beschreibung</span>
+            <textarea id="fText" maxlength="600" rows="3" placeholder="Worum geht's? (optional)" autocapitalize="sentences"></textarea>
+          </label>
+          <div class="feld">
+            <span>Kosten</span>
+            <div class="segment wahl" data-feld="kosten">
+              <button type="button" class="seg" data-wert="kostenlos">Gratis</button>
+              <button type="button" class="seg" data-wert="€">€</button>
+              <button type="button" class="seg" data-wert="€€">€€</button>
+              <button type="button" class="seg" data-wert="€€€">€€€</button>
+            </div>
+          </div>
+          <label class="feld">
+            <span>Dauer</span>
+            <input id="fDauer" maxlength="60" placeholder="z. B. 2 Stunden, ein Abend, Wochenende">
+          </label>
+          <div class="feld">
+            <span>Wo?</span>
+            <div class="segment wahl" data-feld="ort">
+              <button type="button" class="seg" data-wert="drinnen">🏠 Drinnen</button>
+              <button type="button" class="seg" data-wert="draußen">🌳 Draußen</button>
+              <button type="button" class="seg aktiv" data-wert="egal">Egal</button>
+            </div>
+          </div>
+          <div class="feld">
+            <span>Wer wirft das Los ein?</span>
+            <div class="segment wahl" data-feld="von">
+              <button type="button" class="seg" data-wert="er" id="vonEr">Er</button>
+              <button type="button" class="seg" data-wert="sie" id="vonSie">Sie</button>
+            </div>
+          </div>
+          <div class="schalter-reihe">
+            <button type="button" class="chip" data-schalter="spontan">⚡ Geht auch spontan</button>
+            <button type="button" class="chip" data-schalter="premium">✨ Schatzkästchen</button>
+          </div>
+          <p class="feld-hinweis">✨ Schatzkästchen-Lose liegen nicht im normalen Topf – die gibt's nur mit dem Goldenen Ticket.</p>
+          <p class="form-fehler" id="formFehler"></p>
+          <button type="submit" class="knopf knopf-haupt" id="einwerfenBtn">In den Topf werfen 💌</button>
+        </form>
+
+        <div class="verwalten">
+          <button id="loseZeigen" class="knopf knopf-leise" type="button">🙈 Alle Lose ansehen (Spoiler!)</button>
+          <div id="loseListe" hidden></div>
+        </div>
+      </section>
+
       <!-- ================= ERLEBT ================= -->
       <section id="ansichtErlebt" class="ansicht">
         <h2 class="erlebt-titel">Erlebt</h2>
@@ -78,6 +134,7 @@
 
     <nav class="tabs" aria-label="Bereiche">
       <button type="button" class="tab aktiv" data-ansicht="ansichtTopf"><span>🎟️</span>Lostopf</button>
+      <button type="button" class="tab" data-ansicht="ansichtEinwerfen"><span>✍️</span>Einwerfen</button>
       <button type="button" class="tab" data-ansicht="ansichtErlebt"><span>💕</span>Erlebt <b id="erlebtZahl"></b></button>
     </nav>
   </div>

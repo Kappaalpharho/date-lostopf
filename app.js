@@ -116,12 +116,19 @@ function ideeAufbereiten(roh, premium) {
     premium: !!premium,
   };
 }
-const ALLE_IDEEN = IDEEN.filter((i) => i && i.titel).map((i) => ideeAufbereiten(i, false));
-const ALLE_PREMIUM = (typeof PREMIUM_DATES !== "undefined" && Array.isArray(PREMIUM_DATES) ? PREMIUM_DATES : [])
+const DATEI_IDEEN = IDEEN.filter((i) => i && i.titel).map((i) => ideeAufbereiten(i, false));
+const DATEI_PREMIUM = (typeof PREMIUM_DATES !== "undefined" && Array.isArray(PREMIUM_DATES) ? PREMIUM_DATES : [])
   .filter((i) => i && i.titel).map((i) => ideeAufbereiten(i, true));
+/* In der App eingeworfene Lose (kommen aus dem Speicher) */
+function appIdeeAufbereiten(roh) {
+  const i = ideeAufbereiten(roh, !!roh.premium);
+  i.id = String(roh.id);
+  i.app = true;
+  return i;
+}
 {
   const gesehen = new Set();
-  for (const i of ALLE_IDEEN) {
+  for (const i of DATEI_IDEEN) {
     if (gesehen.has(i.id)) console.warn("Doppelter Titel in ideen.js:", i.titel);
     gesehen.add(i.id);
   }
@@ -352,19 +359,22 @@ const Speicher = (() => {
     if (!r.ok) throw new Error(`Online-Speicher antwortet mit ${r.status}: ${await r.text()}`);
     return r.json();
   }
-  const lokalLesen = () => { try { return JSON.parse(localStorage.getItem(LOKAL) || "[]"); } catch (e) { return []; } };
+  const lesen = (k, def) => { try { return JSON.parse(localStorage.getItem(k) || "null") ?? def; } catch (e) { return def; } };
+  const lokalLesen = () => lesen(LOKAL, []);
   const lokalSchreiben = (l) => localStorage.setItem(LOKAL, JSON.stringify(l));
+  const IDEEN_LOKAL = "lostopf-ideen-lokal";
+  const ENTFERNT_LOKAL = "lostopf-entfernt-lokal";
 
   return {
     online,
     hatCode: () => !!code,
     async laden(probe = code) {
-      if (!online) return { status: "ok", erlebt: lokalLesen() };
+      if (!online) return { status: "ok", erlebt: lokalLesen(), ideen: lesen(IDEEN_LOKAL, []), entfernt: lesen(ENTFERNT_LOKAL, []) };
       const res = await rpc("lostopf_laden", { p_code: probe });
       if (res.status === "ok") {
         code = probe;
         localStorage.setItem(CODE, code);
-        localStorage.setItem(CACHE, JSON.stringify(res.erlebt || []));
+        localStorage.setItem(CACHE, JSON.stringify({ erlebt: res.erlebt || [], ideen: res.ideen || [], entfernt: res.entfernt || [] }));
       }
       return res;
     },
@@ -386,8 +396,35 @@ const Speicher = (() => {
       }
       return rpc("lostopf_zuruecklegen", { p_code: code, p_idee_id: id });
     },
+    async einwerfen(idee) {
+      if (!online) {
+        const id = "app-" + Math.random().toString(36).slice(2, 12);
+        const l = lesen(IDEEN_LOKAL, []);
+        l.push({ ...idee, id });
+        localStorage.setItem(IDEEN_LOKAL, JSON.stringify(l));
+        return { status: "ok", id };
+      }
+      return rpc("lostopf_idee_einwerfen", { p_code: code, p_idee: idee });
+    },
+    async entfernen(id) {
+      if (!online) {
+        if (id.startsWith("app-")) {
+          localStorage.setItem(IDEEN_LOKAL, JSON.stringify(lesen(IDEEN_LOKAL, []).filter((i) => i.id !== id)));
+        } else {
+          const l = lesen(ENTFERNT_LOKAL, []);
+          if (!l.includes(id)) l.push(id);
+          localStorage.setItem(ENTFERNT_LOKAL, JSON.stringify(l));
+        }
+        return { status: "ok" };
+      }
+      return rpc("lostopf_idee_entfernen", { p_code: code, p_idee_id: id });
+    },
     vergessen() { code = ""; localStorage.removeItem(CODE); },
-    cache() { try { return JSON.parse(localStorage.getItem(CACHE) || "null"); } catch (e) { return null; } },
+    cache() {
+      const c = lesen(CACHE, null);
+      if (Array.isArray(c)) return { erlebt: c, ideen: [], entfernt: [] }; // altes Format
+      return c;
+    },
   };
 })();
 
@@ -396,6 +433,8 @@ const Speicher = (() => {
    --------------------------------------------------------- */
 const Z = {
   erlebt: [],            // Einträge aus dem Speicher
+  appIdeen: [],          // in der App eingeworfene Lose
+  entfernt: [],          // herausgenommene Lose aus ideen.js
   filter: { guenstig: false, spontan: false, ort: "alle" },
   phase: "bereit",       // bereit | laden | show
   laden: 0,
@@ -405,8 +444,17 @@ const Z = {
 };
 
 const erlebtIds = () => new Set(Z.erlebt.map((e) => e.idee_id));
-const topfLose = () => { const ids = erlebtIds(); return ALLE_IDEEN.filter((i) => !ids.has(i.id)); };
-const premiumVerfuegbar = () => { const ids = erlebtIds(); return ALLE_PREMIUM.filter((i) => !ids.has(i.id)); };
+const appLose = () => Z.appIdeen.map(appIdeeAufbereiten).filter((i) => i.titel);
+function alleIdeen() {
+  const weg = new Set(Z.entfernt);
+  return DATEI_IDEEN.filter((i) => !weg.has(i.id)).concat(appLose().filter((i) => !i.premium));
+}
+function allePremium() {
+  const weg = new Set(Z.entfernt);
+  return DATEI_PREMIUM.filter((i) => !weg.has(i.id)).concat(appLose().filter((i) => i.premium));
+}
+const topfLose = () => { const ids = erlebtIds(); return alleIdeen().filter((i) => !ids.has(i.id)); };
+const premiumVerfuegbar = () => { const ids = erlebtIds(); return allePremium().filter((i) => !ids.has(i.id)); };
 function passendeLose() {
   const f = Z.filter;
   return topfLose().filter((i) => {
@@ -1797,14 +1845,14 @@ function aktualisieren() {
 
   if (Z.phase === "bereit") {
     ziehBtn.disabled = pass.length === 0;
-    if (!topf.length) { ziehText.textContent = "Topf leer"; hinweisSetzen("Alle Ideen erlebt! Zeit für neue Lose in ideen.js 💌"); }
+    if (!topf.length) { ziehText.textContent = "Topf leer"; hinweisSetzen("Alle Ideen erlebt! Werft unter ✍️ Einwerfen neue Lose ein 💌"); }
     else if (!pass.length) { ziehText.textContent = "Kein Los"; hinweisSetzen("Kein Los passt zu diesen Filtern – lockert sie ein bisschen.", true); }
     else { ziehText.textContent = "Gedrückt halten"; hinweisSetzen("Halte den Knopf, um die Trommel aufzuladen"); }
   }
   erlebtZeichnen();
 }
 
-$$(".chip").forEach((c) => c.addEventListener("click", () => {
+$$("#filter .chip").forEach((c) => c.addEventListener("click", () => {
   if (Z.phase === "show") return;
   const f = c.dataset.filter;
   Z.filter[f] = !Z.filter[f];
@@ -1812,22 +1860,24 @@ $$(".chip").forEach((c) => c.addEventListener("click", () => {
   Klang.start(); Klang.klick();
   aktualisieren();
 }));
-$$(".seg").forEach((s) => s.addEventListener("click", () => {
+$$("#filter .seg").forEach((s) => s.addEventListener("click", () => {
   if (Z.phase === "show") return;
   Z.filter.ort = s.dataset.ort;
-  $$(".seg").forEach((x) => x.classList.toggle("aktiv", x === s));
+  $$("#filter .seg").forEach((x) => x.classList.toggle("aktiv", x === s));
   Klang.start(); Klang.klick();
   aktualisieren();
 }));
 
-$$(".tab").forEach((t) => t.addEventListener("click", () => {
-  if (Z.phase === "show") return;
-  const ziel = t.dataset.ansicht;
-  $$(".tab").forEach((x) => x.classList.toggle("aktiv", x === t));
+function ansichtWechseln(ziel) {
+  $$(".tab").forEach((x) => x.classList.toggle("aktiv", x.dataset.ansicht === ziel));
   $$(".ansicht").forEach((a) => a.classList.toggle("aktiv", a.id === ziel));
   Kugel.aktiv = ziel === "ansichtTopf";
-  if (Kugel.aktiv) requestAnimationFrame(() => Kugel.groesse());
+  if (Kugel.aktiv) Kugel.groesse();
   window.scrollTo(0, 0);
+}
+$$(".tab").forEach((t) => t.addEventListener("click", () => {
+  if (Z.phase === "show" || einwurfLaeuft) return;
+  ansichtWechseln(t.dataset.ansicht);
 }));
 
 const ART_ABZEICHEN = { gold: "🌟 Goldenes Ticket", mystery: "🤫 Mystery-Los", joker: "🃏 Joker" };
@@ -1877,6 +1927,189 @@ function erlebtZeichnen() {
     });
     li.append(zb);
     liste.append(li);
+  }
+}
+
+/* ---------------------------------------------------------
+   12b. Lose einwerfen & verwalten
+   --------------------------------------------------------- */
+let einwurfLaeuft = false;
+const form = $("#ideeForm");
+$("#vonEr").textContent = `Von ${NAMEN_.er}`;
+$("#vonSie").textContent = `Von ${NAMEN_.sie}`;
+
+// Auswahl-Knöpfe (nur einer pro Gruppe; Kosten und "Wer" dürfen auch leer bleiben)
+$$(".segment.wahl").forEach((gruppe) => {
+  $$(".seg", gruppe).forEach((b) => b.addEventListener("click", () => {
+    const abwaehlbar = gruppe.dataset.feld !== "ort";
+    const an = abwaehlbar && b.classList.contains("aktiv") ? null : b;
+    $$(".seg", gruppe).forEach((x) => x.classList.toggle("aktiv", x === an));
+    Klang.klick();
+  }));
+});
+$$("[data-schalter]", form).forEach((c) => c.addEventListener("click", () => {
+  c.classList.toggle("aktiv");
+  Klang.klick();
+}));
+const wahlWert = (feld) => { const b = $(`.segment.wahl[data-feld="${feld}"] .seg.aktiv`, form); return b ? b.dataset.wert : ""; };
+const schalterAn = (name) => $(`[data-schalter="${name}"]`, form).classList.contains("aktiv");
+
+function formZuruecksetzen() {
+  form.reset();
+  $$(".segment.wahl", form).forEach((g) => $$(".seg", g).forEach((x) => {
+    x.classList.toggle("aktiv", g.dataset.feld === "ort" && x.dataset.wert === "egal");
+  }));
+  $$("[data-schalter]", form).forEach((c) => c.classList.remove("aktiv"));
+  $("#formFehler").textContent = "";
+  $$(".feld.fehlt", form).forEach((f) => f.classList.remove("fehlt"));
+}
+$("#fTitel").addEventListener("input", () => {
+  $("#fTitel").closest(".feld").classList.remove("fehlt");
+  $("#formFehler").textContent = "";
+});
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  Klang.start();
+  if (einwurfLaeuft || Z.phase !== "bereit") return;
+  const titel = $("#fTitel").value.trim().replace(/\s+/g, " ");
+  if (!titel) {
+    $("#fTitel").closest(".feld").classList.add("fehlt");
+    $("#formFehler").textContent = "Bitte gebt dem Los einen Titel.";
+    $("#fTitel").focus();
+    Haptik([40, 40, 40]);
+    return;
+  }
+  const idee = {
+    titel,
+    beschreibung: $("#fText").value.trim(),
+    kosten: wahlWert("kosten"),
+    dauer: $("#fDauer").value.trim(),
+    ort: wahlWert("ort") || "egal",
+    spontan: schalterAn("spontan"),
+    von: wahlWert("von"),
+    premium: schalterAn("premium"),
+  };
+  const btn = $("#einwerfenBtn");
+  const btnText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Wird eingeworfen …";
+  einwurfLaeuft = true;
+  try {
+    const res = await Speicher.einwerfen(idee);
+    if (!res || res.status !== "ok") {
+      if (res && res.status === "falsch") { Speicher.vergessen(); schlossZeigen("eingabe", "Bitte den Code neu eingeben."); }
+      throw new Error(res ? res.status : "keine Antwort");
+    }
+    Z.appIdeen.push({ ...idee, id: res.id });
+    formZuruecksetzen();
+    if (document.activeElement) document.activeElement.blur();
+    if (!$("#loseListe").hidden) loseZeichnen();
+    if (idee.premium) {
+      Klang.glitzer();
+      Effekte.goldstaub(1500);
+      Haptik(20);
+      toast("Ins Schatzkästchen gelegt ✨ Nur mit dem Goldenen Ticket zu ziehen.", 3600);
+    } else {
+      await losEinwerfenAnimation();
+      toast(`„${titel}“ liegt jetzt im Topf 💌`);
+    }
+  } catch (err) {
+    console.error(err);
+    $("#formFehler").textContent = "Das hat nicht geklappt – keine Verbindung? Eure Eingabe ist noch da.";
+  } finally {
+    einwurfLaeuft = false;
+    btn.disabled = false;
+    btn.textContent = btnText;
+  }
+});
+
+/* Das Los rollt sich zusammen, fliegt in die Kugel und fällt hinein */
+async function losEinwerfenAnimation() {
+  const knopf = $("#einwerfenBtn").getBoundingClientRect();
+  const startX = knopf.left + knopf.width / 2;
+  const startY = Math.max(80, Math.min(knopf.top + knopf.height / 2, innerHeight - 90));
+  ansichtWechseln("ansichtTopf");
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const hals = Kugel.hals();
+  const rolle = el("div", "flug-rolle");
+  rolle.append(el("span", "band"));
+  $("#show").append(rolle);
+  Klang.papier();
+  Haptik(15);
+  const bogenX = (startX + hals.x) / 2 + 40;
+  const bogenY = Math.max(70, hals.y - 120);
+  const flug = rolle.animate([
+    { transform: `translate(${startX}px, ${startY}px) rotate(0deg) scale(.6, .6)`, opacity: 0, easing: "cubic-bezier(.3,.7,.4,1)" },
+    { transform: `translate(${startX}px, ${startY - 40}px) rotate(-10deg) scale(.9, .9)`, opacity: 1, offset: 0.15, easing: "cubic-bezier(.35,0,.6,1)" },
+    { transform: `translate(${bogenX}px, ${bogenY}px) rotate(-180deg) scale(.7, .7)`, offset: 0.55, easing: "cubic-bezier(.45,0,.8,.5)" },
+    { transform: `translate(${hals.x}px, ${hals.y - 30}px) rotate(-270deg) scale(.42, .42)`, offset: 0.82, easing: "cubic-bezier(.5,0,1,1)" },
+    { transform: `translate(${hals.x}px, ${hals.y + 25}px) rotate(-270deg) scale(.22, .22)`, opacity: 0 },
+  ], { duration: 1500, fill: "forwards" });
+  setTimeout(() => Klang.woosh(), 300);
+  try { await flug.finished; } catch (e) { /* egal */ }
+  rolle.remove();
+  Klang.plopp();
+  Haptik(25);
+  aktualisieren();
+}
+
+/* Spoiler-Liste aller Lose */
+$("#loseZeigen").addEventListener("click", () => {
+  const box = $("#loseListe");
+  box.hidden = !box.hidden;
+  $("#loseZeigen").textContent = box.hidden ? "🙈 Alle Lose ansehen (Spoiler!)" : "🙉 Liste wieder verstecken";
+  if (!box.hidden) loseZeichnen();
+});
+
+const ORT_TEXT = { drinnen: "🏠 drinnen", "draußen": "🌳 draußen" };
+function loseZeichnen() {
+  const box = $("#loseListe");
+  box.innerHTML = "";
+  const gruppen = [
+    ["🎟️ Im Topf", topfLose()],
+    ["✨ Schatzkästchen", premiumVerfuegbar()],
+  ];
+  for (const [name, lose] of gruppen) {
+    const g = el("div", "lose-gruppe");
+    g.append(el("h3", "", `${name} (${lose.length})`));
+    const ul = el("ul");
+    if (!lose.length) ul.append(el("li", "los-zeile leer", "Noch leer"));
+    const sortiert = lose.slice().reverse().sort((a, b) => (b.app ? 1 : 0) - (a.app ? 1 : 0));
+    for (const i of sortiert) {
+      const li = el("li", "los-zeile");
+      const b = el("b", "", i.titel);
+      if (i.app) b.append(el("span", "neu", "eingeworfen"));
+      li.append(b);
+      const meta = [i.kosten === "kostenlos" ? "gratis" : i.kosten, i.dauer, ORT_TEXT[i.ort], i.spontan ? "⚡ spontan" : "",
+        i.von === "er" ? `von ${NAMEN_.er}` : i.von === "sie" ? `von ${NAMEN_.sie}` : ""].filter(Boolean).join(" · ");
+      if (meta) li.append(el("small", "", meta));
+      const weg = el("button", "zurueck-btn", "🗑");
+      weg.type = "button";
+      weg.title = "Aus dem Topf nehmen";
+      weg.setAttribute("aria-label", `„${i.titel}“ aus dem Topf nehmen`);
+      weg.addEventListener("click", async () => {
+        if (!confirm(`„${i.titel}“ aus dem Topf nehmen?`)) return;
+        weg.disabled = true;
+        try {
+          const res = await Speicher.entfernen(i.id);
+          if (res && res.status && res.status !== "ok") throw new Error(res.status);
+          if (i.app) Z.appIdeen = Z.appIdeen.filter((x) => String(x.id) !== i.id);
+          else if (!Z.entfernt.includes(i.id)) Z.entfernt.push(i.id);
+          toast("Los herausgenommen");
+          aktualisieren();
+          loseZeichnen();
+        } catch (err) {
+          console.error(err);
+          weg.disabled = false;
+          toast("Hat nicht geklappt – keine Verbindung?");
+        }
+      });
+      li.append(weg);
+      ul.append(li);
+    }
+    g.append(ul);
+    box.append(g);
   }
 }
 
@@ -1944,7 +2177,7 @@ $("#schlossForm").addEventListener("submit", async (e) => {
     const res = await Speicher.laden(code);
     if (res.status === "ok") {
       schloss.hidden = true;
-      Z.erlebt = res.erlebt || [];
+      uebernehmen(res);
       aktualisieren();
       Klang.herz();
       toast(schlossModus === "neu" ? "Code gespeichert – willkommen! 💕" : "Willkommen zurück 💕");
@@ -1968,10 +2201,16 @@ $("#schlossForm").addEventListener("submit", async (e) => {
 /* ---------------------------------------------------------
    14. Laden & Start
    --------------------------------------------------------- */
+function uebernehmen(r) {
+  Z.erlebt = r.erlebt || [];
+  Z.appIdeen = r.ideen || [];
+  Z.entfernt = r.entfernt || [];
+  if (!$("#loseListe").hidden) loseZeichnen();
+}
 async function neuLaden(still = false) {
   if (!Speicher.online) {
     const r = await Speicher.laden();
-    Z.erlebt = r.erlebt || [];
+    uebernehmen(r);
     aktualisieren();
     return;
   }
@@ -1979,7 +2218,7 @@ async function neuLaden(still = false) {
   try {
     const r = await Speicher.laden();
     if (r.status === "ok") {
-      Z.erlebt = r.erlebt || [];
+      uebernehmen(r);
       if (Z.phase === "bereit") aktualisieren();
     } else if (r.status === "neu") {
       schlossZeigen("neu");
@@ -1992,7 +2231,7 @@ async function neuLaden(still = false) {
   } catch (e) {
     console.error(e);
     const c = Speicher.cache();
-    if (c && !still) { Z.erlebt = c; aktualisieren(); toast("Offline – ihr seht den zuletzt geladenen Stand."); }
+    if (c && !still) { uebernehmen(c); aktualisieren(); toast("Offline – ihr seht den zuletzt geladenen Stand."); }
     else if (!still) { aktualisieren(); toast("Keine Verbindung zum Online-Speicher."); }
   }
 }
