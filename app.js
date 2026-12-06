@@ -1950,6 +1950,8 @@ $("#schlossForm").addEventListener("submit", async (e) => {
       toast(schlossModus === "neu" ? "Code gespeichert – willkommen! 💕" : "Willkommen zurück 💕");
     } else if (res.status === "neu") {
       schlossZeigen("neu");
+      $("#codeEingabe").value = code;
+      setTimeout(() => $("#codeEingabe2").focus(), 80);
     } else if (res.status === "gesperrt") {
       schlossFehler("Zu viele falsche Versuche. Bitte 15 Minuten warten.");
     } else {

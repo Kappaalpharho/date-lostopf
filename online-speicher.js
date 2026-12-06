@@ -11,6 +11,6 @@
    ========================================================================== */
 
 const ONLINE_SPEICHER = {
-  adresse: "",     // z. B. "https://abcdefgh.supabase.co"
-  schluessel: "",  // der "Publishable key" (beginnt mit sb_publishable_)
+  adresse: "https://niubjdmprmrrqhahhvsi.supabase.co",
+  schluessel: "sb_publishable_0_WN1l7UiiVkKxSOQ5U82g_7c_SlDgT",
 };
